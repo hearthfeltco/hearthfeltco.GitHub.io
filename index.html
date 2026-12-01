@@ -372,6 +372,10 @@ function renderCards(){
     const mc=activeCat==='all'||r.categories.includes(activeCat);
     const ms=!searchTerm||r.title.toLowerCase().includes(searchTerm)||r.desc.toLowerCase().includes(searchTerm)||r.ingredients.join(' ').toLowerCase().includes(searchTerm);
     return mc&&ms;
+  }).sort((a,b)=>{
+    // Display order only. Array#sort is stable, so equal ranks keep recipes[] order.
+    const rank=r=>(r.comingSoon===true?2:0)+((r.source&&r.source.includes('Mama Carrie'))?0:1);
+    return rank(a)-rank(b);
   });
   const catNames={all:'All Recipes',main:'Main Dishes',appetizer:'Appetizers',bread:'Breads',breakfast:'Breakfast & Brunch',soup:'Soups',salad:'Salads',side:'Side Dishes',snack:'Snacks',sauce:'Sauces & Marinades',dessert:'Desserts',favorite:'⭐ Family Favorites',mama:'❤️ By Mama Carrie',baking:'Baking',quick:'Quick & Easy',slowcooker:'Slow Cooker',odds:'Odds & Ends',casserole:'Casseroles',potluck:'Potluck',camp:'Camp & Outdoor'};
   secTitle.textContent=searchTerm?'Search Results':(catNames[activeCat]||'All Recipes');
