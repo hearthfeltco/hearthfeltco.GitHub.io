@@ -361,6 +361,8 @@ const recipes=[
 
 const FAVORITES=['baked-cheesecake','ooey-gooey-cake','chicken-enchiladas','choc-chip-cookies','macaroni-salad','banana-bread','chicken-alfredo'];
 let curRecipe=null,activeCat='all',searchTerm='';
+// Photo files present in the repo. A non-empty photo path with no file (images/fresh-spicy-salsa.jpg) does not count.
+const REAL_RECIPE_PHOTOS=new Set(['images/baked-cheesecake.jpg','images/berry-compote.jpg','images/ooey-gooey-cake.jpg']);
 
 function renderCards(){
   const grid=document.getElementById('recipeGrid');
@@ -374,7 +376,13 @@ function renderCards(){
     return mc&&ms;
   }).sort((a,b)=>{
     // Display order only. Array#sort is stable, so equal ranks keep recipes[] order.
-    const rank=r=>(r.comingSoon===true?2:0)+((r.source&&r.source.includes('Mama Carrie'))?0:1);
+    // Groups: completed with a real photo, completed without one, then coming soon. Mama Carrie first inside each.
+    const rank=r=>{
+      const photo=typeof r.photo==='string'&&r.photo.trim()&&REAL_RECIPE_PHOTOS.has(r.photo);
+      const group=r.comingSoon===true?2:(photo?0:1);
+      const mama=(r.source&&r.source.includes('Mama Carrie'))?0:1;
+      return group*2+mama;
+    };
     return rank(a)-rank(b);
   });
   const catNames={all:'All Recipes',main:'Main Dishes',appetizer:'Appetizers',bread:'Breads',breakfast:'Breakfast & Brunch',soup:'Soups',salad:'Salads',side:'Side Dishes',snack:'Snacks',sauce:'Sauces & Marinades',dessert:'Desserts',favorite:'⭐ Family Favorites',mama:'❤️ By Mama Carrie',baking:'Baking',quick:'Quick & Easy',slowcooker:'Slow Cooker',odds:'Odds & Ends',casserole:'Casseroles',potluck:'Potluck',camp:'Camp & Outdoor'};
