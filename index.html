@@ -151,6 +151,7 @@ body{font-family:'Lora',Georgia,serif;background:var(--cream);color:var(--text);
 
 /* PRINT */
 @media print{
+  body>*:not(.print-area){display:none!important;}
   body *{visibility:hidden;}
   .print-area,.print-area *{visibility:visible;}
   .print-area{position:fixed;inset:0;background:white;padding:2cm;font-family:Georgia,serif;}
@@ -447,7 +448,7 @@ function printRecipe(){
   printArea.style.display='block';
   document.getElementById('modalOverlay').style.display='none';
   window.print();
-  document.getElementById('modalOverlay').style.display='flex';
+  document.getElementById('modalOverlay').style.display='';
   printArea.style.display='none';
 }
 
