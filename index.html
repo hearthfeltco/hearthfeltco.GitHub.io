@@ -150,11 +150,12 @@ body{font-family:'Lora',Georgia,serif;background:var(--cream);color:var(--text);
 .footer a{color:var(--mustard-lt);text-decoration:none;}
 
 /* PRINT */
+.print-area{display:none;}
 @media print{
+  @page{margin:2cm;}
+  html,body{overflow:visible!important;height:auto!important;min-height:0!important;max-height:none!important;background:#fff!important;}
   body>*:not(.print-area){display:none!important;}
-  body *{visibility:hidden;}
-  .print-area,.print-area *{visibility:visible;}
-  .print-area{position:fixed;inset:0;background:white;padding:2cm;font-family:Georgia,serif;}
+  .print-area{display:block!important;position:static!important;overflow:visible!important;height:auto!important;width:auto!important;background:white;padding:0;font-family:Georgia,serif;}
   .print-title{font-size:22pt;font-weight:bold;margin-bottom:7pt;color:#3a2a14;}
   .print-desc{font-style:italic;color:#7a5c38;margin-bottom:13pt;font-size:10.5pt;}
   .print-section{font-size:9pt;font-weight:bold;text-transform:uppercase;letter-spacing:0.08em;color:#4a6b4a;margin:13pt 0 5pt;border-bottom:0.5pt solid #ddd0b8;padding-bottom:3pt;}
@@ -272,7 +273,7 @@ body{font-family:'Lora',Georgia,serif;background:var(--cream);color:var(--text);
     </div>
   </div>
 </div>
-<div class="print-area" id="printArea" style="display:none"></div>
+<div class="print-area" id="printArea"></div>
 
 <script>
 const recipes=[
@@ -455,13 +456,10 @@ function handleOverlay(e){if(e.target===document.getElementById('modalOverlay'))
 function printRecipe(){
   if(!curRecipe)return;const r=curRecipe;
   const ingHtml=r.ingredients.map(i=>i.startsWith('—')?`<div style="font-weight:bold;color:#4a6b4a;margin-top:8pt;column-span:all">${i}</div>`:`<div class="print-ingredient">✦ ${i}</div>`).join('');
-  const printArea=document.getElementById('printArea');
-  printArea.innerHTML=`<div class="print-title">${r.title}</div><div class="print-desc">${r.desc}</div><div class="print-section">Ingredients</div><div class="print-ingredients">${ingHtml}</div><div class="print-section">Instructions</div>${r.steps.map((s,i)=>`<div class="print-step"><strong>${i+1}.</strong> ${s}</div>`).join('')}${r.note?`<div class="print-note">💡 ${r.note}</div>`:''}${r.source?`<div class="print-source">Source: ${r.source}</div>`:''}<div class="print-brand">Hearthfelt · hearthfelt.co · Made with love, shared with family & friends.</div>`;
-  printArea.style.display='block';
-  document.getElementById('modalOverlay').style.display='none';
+  document.getElementById('printArea').innerHTML=`<div class="print-title">${r.title}</div><div class="print-desc">${r.desc}</div><div class="print-section">Ingredients</div><div class="print-ingredients">${ingHtml}</div><div class="print-section">Instructions</div>${r.steps.map((s,i)=>`<div class="print-step"><strong>${i+1}.</strong> ${s}</div>`).join('')}${r.note?`<div class="print-note">💡 ${r.note}</div>`:''}${r.source?`<div class="print-source">Source: ${r.source}</div>`:''}<div class="print-brand">Hearthfelt · hearthfelt.co · Made with love, shared with family & friends.</div>`;
+  // iOS Safari returns from window.print() immediately. The recipe is already
+  // in #printArea; @media print shows it, so nothing may be hidden or cleared here.
   window.print();
-  document.getElementById('modalOverlay').style.display='';
-  printArea.style.display='none';
 }
 
 function setFeatured(){
