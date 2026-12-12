@@ -153,7 +153,7 @@ body{font-family:'Lora',Georgia,serif;background:var(--cream);color:var(--text);
 .print-area{display:none;}
 @media print{
   @page{margin:2cm;}
-  html,body{overflow:visible!important;height:auto!important;min-height:0!important;max-height:none!important;background:#fff!important;}
+  html,body{overflow:visible!important;height:auto!important;min-height:0!important;max-height:none!important;background:#fff!important;position:static!important;top:auto!important;left:auto!important;right:auto!important;width:auto!important;padding:0!important;}
   body>*:not(.print-area){display:none!important;}
   .print-area{display:block!important;position:static!important;overflow:visible!important;height:auto!important;width:auto!important;background:white;padding:0;font-family:Georgia,serif;}
   .print-title{font-size:22pt;font-weight:bold;margin-bottom:7pt;color:#3a2a14;}
@@ -361,7 +361,7 @@ const recipes=[
 ];
 
 const FAVORITES=['baked-cheesecake','ooey-gooey-cake','chicken-enchiladas','choc-chip-cookies','macaroni-salad','banana-bread','chicken-alfredo'];
-let curRecipe=null,activeCat='all',searchTerm='';
+let curRecipe=null,activeCat='all',searchTerm='',modalScrollY=0;
 // Photo files present in the repo. A non-empty photo path with no file (images/fresh-spicy-salsa.jpg) does not count.
 const REAL_RECIPE_PHOTOS=new Set(['images/baked-cheesecake.jpg','images/berry-compote.jpg','images/ooey-gooey-cake.jpg']);
 
@@ -422,7 +422,10 @@ function filterSearch(val){
 }
 
 function openModal(id){
-  const r=recipes.find(x=>x.id===id);if(!r)return;curRecipe=r;
+  const r=recipes.find(x=>x.id===id);if(!r)return;
+  const alreadyLocked=document.body.style.position==='fixed';
+  if(!alreadyLocked)modalScrollY=window.scrollY||document.documentElement.scrollTop||0;
+  curRecipe=r;
   const isFav=r.categories.includes('favorite');
   const isMama=r.categories.includes('mama');
   // Photo
@@ -447,10 +450,38 @@ function openModal(id){
     srcEl.style.display='block';
   }else srcEl.style.display='none';
   document.getElementById('modalOverlay').classList.add('open');
-  document.body.style.overflow='hidden';
+  if(!alreadyLocked)lockPageScroll();
 }
 
-function closeModal(){document.getElementById('modalOverlay').classList.remove('open');document.body.style.overflow='';curRecipe=null;}
+function lockPageScroll(){
+  const b=document.body.style;
+  const gap=window.innerWidth-document.documentElement.clientWidth;
+  b.position='fixed';
+  b.top='-'+modalScrollY+'px';
+  b.left='0';
+  b.right='0';
+  b.width='100%';
+  b.overflow='hidden';
+  if(gap>0)b.paddingRight=gap+'px';
+}
+function unlockPageScroll(){
+  const y=modalScrollY;
+  const b=document.body.style;
+  b.position='';b.top='';b.left='';b.right='';b.width='';b.overflow='';b.paddingRight='';
+  window.scrollTo(0,y);
+  document.documentElement.scrollTop=y;
+  document.body.scrollTop=y;
+  requestAnimationFrame(()=>{if(Math.abs((window.scrollY||0)-y)>1)window.scrollTo(0,y);});
+}
+function closeModal(){
+  const overlay=document.getElementById('modalOverlay');
+  if(!overlay.classList.contains('open'))return;
+  const ae=document.activeElement;
+  if(ae&&ae!==document.body&&typeof ae.blur==='function')ae.blur();
+  overlay.classList.remove('open');
+  unlockPageScroll();
+  curRecipe=null;
+}
 function handleOverlay(e){if(e.target===document.getElementById('modalOverlay'))closeModal();}
 
 function printRecipe(){
