@@ -144,6 +144,10 @@ body{font-family:'Lora',Georgia,serif;background:var(--cream);color:var(--text);
 .modal-actions{display:flex;gap:0.7rem;flex-wrap:wrap;}
 .btn-print{background:var(--rust);color:white;border:none;padding:0.62rem 1.4rem;border-radius:50px;font-family:'Lora',serif;font-weight:600;font-size:0.86rem;cursor:pointer;transition:background 0.2s;display:flex;align-items:center;gap:0.45rem;}
 .btn-print:hover{background:var(--rust-dark);}
+.btn-copy-link{background:var(--warm-white);color:var(--rust);border:1.5px solid var(--rust);padding:0.62rem 1.4rem;border-radius:50px;font-family:'Lora',serif;font-weight:600;font-size:0.86rem;cursor:pointer;transition:background 0.2s,color 0.2s,border-color 0.2s;}
+.btn-copy-link:hover{background:var(--rust);color:white;}
+.btn-copy-link.is-copied{background:var(--sage-dark);color:white;border-color:var(--sage-dark);}
+.btn-copy-link.is-copied:hover{background:var(--sage-dark);color:white;}
 .btn-close-modal{background:var(--cream);color:var(--text-lt);border:1.5px solid var(--border);padding:0.62rem 1.4rem;border-radius:50px;font-family:'Lora',serif;font-weight:600;font-size:0.86rem;cursor:pointer;transition:background 0.2s;}
 .btn-close-modal:hover{background:var(--border);}
 
@@ -170,7 +174,7 @@ body{font-family:'Lora',Georgia,serif;background:var(--cream);color:var(--text);
   .print-ingredient{font-size:9.5pt;padding:2pt 0;break-inside:avoid;}
   .print-step{font-size:10pt;line-height:1.65;margin-bottom:5pt;}
   .print-note{font-style:italic;font-size:9pt;color:#7a5c38;border-left:2pt solid #c9a84c;padding-left:7pt;margin-top:11pt;}
-  .modal-video-link{display:none!important;}
+  .modal-video-link,.btn-copy-link{display:none!important;}
   .print-source{font-size:8pt;color:#c4a882;font-style:italic;margin-top:9pt;}
   .print-brand{margin-top:14pt;font-size:8.5pt;color:#c4a882;font-style:italic;border-top:0.5pt solid #ddd0b8;padding-top:7pt;}
 }
@@ -277,6 +281,7 @@ body{font-family:'Lora',Georgia,serif;background:var(--cream);color:var(--text);
       <div class="modal-source" id="modalSource" style="display:none"></div>
       <div class="modal-actions">
         <button class="btn-print" onclick="printRecipe()">🖨 Print Recipe</button>
+        <button class="btn-copy-link" id="copyLinkBtn" type="button" onclick="copyRecipeLink()">🔗 Copy Link</button>
         <button class="btn-close-modal" onclick="closeModal()">Close</button>
       </div>
     </div>
@@ -372,6 +377,9 @@ const recipes=[
 
 const FAVORITES=['baked-cheesecake','ooey-gooey-cake','chicken-enchiladas','choc-chip-cookies','macaroni-salad','banana-bread','chicken-alfredo'];
 let curRecipe=null,activeCat='all',searchTerm='',modalScrollY=0;
+let copyLinkTimer=null;
+const COPY_LINK_LABEL='🔗 Copy Link';
+const COPY_LINK_DONE='✓ Link Copied!';
 // Photo files present in the repo. A non-empty photo path with no file (images/fresh-spicy-salsa.jpg) does not count.
 const REAL_RECIPE_PHOTOS=new Set(['images/baked-cheesecake.jpg','images/berry-compote.jpg','images/ooey-gooey-cake.jpg','images/lumpy-loaded-potato-soup.jpg','images/cast-iron-filet-mignon.jpg','images/onion-potatoes.jpg','images/pumpkin-cheesecakes.jpg']);
 
@@ -436,6 +444,7 @@ function openModal(id){
   const alreadyLocked=document.body.style.position==='fixed';
   if(!alreadyLocked)modalScrollY=window.scrollY||document.documentElement.scrollTop||0;
   curRecipe=r;
+  resetCopyLinkButton();
   const isFav=r.categories.includes('favorite');
   const isMama=r.categories.includes('mama');
   // Photo
@@ -476,6 +485,8 @@ function openModal(id){
   }else srcEl.style.display='none';
   document.getElementById('modalOverlay').classList.add('open');
   if(!alreadyLocked)lockPageScroll();
+  // replaceState updates the hash without scrolling the page or adding a history entry.
+  history.replaceState(null, '', '#' + r.id);
 }
 
 function lockPageScroll(){
@@ -503,9 +514,82 @@ function closeModal(){
   if(!overlay.classList.contains('open'))return;
   const ae=document.activeElement;
   if(ae&&ae!==document.body&&typeof ae.blur==='function')ae.blur();
+  resetCopyLinkButton();
+  // Clear the hash before unlocking so a fragment change cannot jump the page.
+  history.replaceState(null, '', location.pathname + location.search);
   overlay.classList.remove('open');
   unlockPageScroll();
   curRecipe=null;
+}
+function recipeIdFromHash(){
+  if(!location.hash||location.hash.length<2)return '';
+  const raw=location.hash.slice(1);
+  try{return decodeURIComponent(raw);}catch(e){return raw;}
+}
+function findOpenableRecipe(id){
+  if(!id)return null;
+  const r=recipes.find(x=>x.id===id);
+  if(!r||r.comingSoon)return null;
+  return r;
+}
+function openRecipeFromUrl(){
+  const fromHash=findOpenableRecipe(recipeIdFromHash());
+  const fromQuery=findOpenableRecipe(new URLSearchParams(location.search).get('recipe'));
+  const r=fromHash||fromQuery;
+  if(r){
+    const overlay=document.getElementById('modalOverlay');
+    if(curRecipe&&curRecipe.id===r.id&&overlay.classList.contains('open'))return;
+    openModal(r.id);
+    return;
+  }
+  if(!recipeIdFromHash())closeModal();
+}
+function resetCopyLinkButton(){
+  if(copyLinkTimer){clearTimeout(copyLinkTimer);copyLinkTimer=null;}
+  const btn=document.getElementById('copyLinkBtn');
+  if(!btn)return;
+  btn.textContent=COPY_LINK_LABEL;
+  btn.classList.remove('is-copied');
+}
+function showCopyLinkCopied(){
+  const btn=document.getElementById('copyLinkBtn');
+  if(!btn)return;
+  btn.textContent=COPY_LINK_DONE;
+  btn.classList.add('is-copied');
+  if(copyLinkTimer)clearTimeout(copyLinkTimer);
+  copyLinkTimer=setTimeout(()=>{copyLinkTimer=null;resetCopyLinkButton();},2000);
+}
+function copyWithTextarea(text){
+  const ta=document.createElement('textarea');
+  ta.value=text;
+  ta.setAttribute('readonly','');
+  ta.style.position='fixed';
+  ta.style.top='0';
+  ta.style.left='0';
+  ta.style.width='1px';
+  ta.style.height='1px';
+  ta.style.padding='0';
+  ta.style.border='none';
+  ta.style.outline='none';
+  ta.style.boxShadow='none';
+  ta.style.background='transparent';
+  ta.style.opacity='0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0,ta.value.length);
+  let ok=false;
+  try{ok=document.execCommand('copy');}catch(e){ok=false;}
+  document.body.removeChild(ta);
+  return ok;
+}
+function copyRecipeLink(){
+  if(!curRecipe)return;
+  const url=location.origin+location.pathname+'#'+curRecipe.id;
+  const fallback=()=>{if(copyWithTextarea(url))showCopyLinkCopied();};
+  if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
+    navigator.clipboard.writeText(url).then(showCopyLinkCopied).catch(fallback);
+  }else fallback();
 }
 function handleOverlay(e){if(e.target===document.getElementById('modalOverlay'))closeModal();}
 
@@ -545,8 +629,10 @@ function setFeatured(){
 }
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+window.addEventListener('hashchange',openRecipeFromUrl);
 setFeatured();
 renderCards();
+openRecipeFromUrl();
 </script>
 </body>
 </html>
