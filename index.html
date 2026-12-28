@@ -191,6 +191,10 @@ body{font-family:'Lora',Georgia,serif;background:var(--cream);color:var(--text);
   .modal-video-line,.modal-video-link,.btn-copy-link{display:none!important;}
   .print-source{font-size:8pt;color:#c4a882;font-style:italic;margin-top:9pt;}
   .print-brand{margin-top:14pt;font-size:8.5pt;color:#c4a882;font-style:italic;border-top:0.5pt solid #ddd0b8;padding-top:7pt;}
+  .print-crosslink{display:none!important;}
+  .print-companion{margin-top:18pt;padding-top:13pt;border-top:1.5pt solid #5c3d1e;}
+  .print-companion-label{font-size:8pt;font-weight:bold;text-transform:uppercase;letter-spacing:0.12em;color:#8f3e1e;margin:0 0 6pt;}
+  .print-companion .print-title{font-size:16pt;margin-bottom:6pt;}
 }
 @media(max-width:620px){
   .featured-banner{grid-template-columns:1fr;padding:1.6rem;}
@@ -434,7 +438,7 @@ const recipes=[
 
   {id:'chicken-alfredo',title:'Dump & Bake Chicken Alfredo Pasta Casserole',categories:['main','casserole','favorite','quick'],thumb:'thumb-casserole',emoji:'🍝',desc:'The whole family\'s most-requested weeknight casserole — creamy, cheesy & almost no prep.',ingredients:['1 (16 oz.) pkg. uncooked rotini pasta','1 (22 oz.) jar Alfredo sauce','3 cups chicken stock','2 cups diced rotisserie chicken (or other cooked chicken, diced)','2 tsp. minced garlic','1½ tsp. salt','1 tsp. pepper','2 cups shredded mozzarella (or Italian blend) cheese','— GARNISH —','Parmesan cheese, freshly grated','Chopped fresh herbs (basil, oregano, and/or parsley)'],steps:['Preheat oven to 425°F.','In a large baking dish, stir together uncooked pasta, Alfredo sauce, chicken stock, chicken, garlic, salt & pepper. Cover tightly with aluminum foil and bake for 30 minutes.','Uncover and stir. Check pasta for doneness — it should be al dente (firm but just about finished cooking). If still too firm, cover and bake a few more minutes until al dente.','Sprinkle mozzarella over the top. Bake uncovered 10 minutes or until cheese is melted and pasta is tender.','Garnish with freshly grated Parmesan and/or fresh chopped herbs.'],sourceDisplay:'Inspired by The Seasoned Mom',sourceLink:'https://www.theseasonedmom.com/dump-and-bake-chicken-alfredo-pasta-casserole/',source:'Inspired by The Seasoned Mom · theseasonedmom.com'},
 
-  {id:'ooey-gooey-cake',title:'Ooey-Gooey Chocolatey Goodness Cake',categories:['dessert','baking','favorite','mama'],thumb:'thumb-dessert',emoji:'🍫',photo:'images/ooey-gooey-cake.jpg',photoClass:'pos-top',desc:'The name says it all — rich, fudgy, & completely irresistible. The one everyone begs Mama Carrie to make.',note:'Checking with a toothpick won\'t work reliably — the cake is full of melted chocolate chips. Bake until set and a knife inserted in a chip-free spot comes out clean. See Chocolate Buttercream Frosting recipe for the frosting.',ingredients:['— CAKE —','1 box chocolate cake mix (devil\'s food or milk chocolate)','1 small box (4½-serving size) instant chocolate pudding mix','1 cup sour cream','1 cup oil','4 eggs, beaten','½ cup milk','1 tsp. vanilla','1½ cups mini chocolate chips'],steps:['Preheat oven to 350°F.','In a large bowl, mix all ingredients except chocolate chips until well combined. Fold in chocolate chips.','Pour batter into two greased & floured (or paper-lined) 9" round cake pans, or one 13"×9" baking pan.','Bake 30–45 minutes until cooked through and set. Cool COMPLETELY before frosting.','Frost with Chocolate Buttercream Frosting and decorate as desired.'],sourceDisplay:'Mama Carrie\'s kitchen',source:'Mama Carrie\'s kitchen',crossLink:{id:'buttercream-frosting',label:'View Chocolate Buttercream Frosting Recipe →'}},
+  {id:'ooey-gooey-cake',title:'Ooey-Gooey Chocolatey Goodness Cake',categories:['dessert','baking','favorite','mama'],thumb:'thumb-dessert',emoji:'🍫',photo:'images/ooey-gooey-cake.jpg',photoClass:'pos-top',desc:'The name says it all — rich, fudgy, & completely irresistible. The one everyone begs Mama Carrie to make.',note:'Checking with a toothpick won\'t work reliably — the cake is full of melted chocolate chips. Bake until set and a knife inserted in a chip-free spot comes out clean. See Chocolate Buttercream Frosting recipe for the frosting.',ingredients:['— CAKE —','1 box chocolate cake mix (devil\'s food or milk chocolate)','1 small box (4½-serving size) instant chocolate pudding mix','1 cup sour cream','1 cup oil','4 eggs, beaten','½ cup milk','1 tsp. vanilla','1½ cups mini chocolate chips'],steps:['Preheat oven to 350°F.','In a large bowl, mix all ingredients except chocolate chips until well combined. Fold in chocolate chips.','Pour batter into two greased & floured (or paper-lined) 9" round cake pans, or one 13"×9" baking pan.','Bake 30–45 minutes until cooked through and set. Cool COMPLETELY before frosting.','Frost with Chocolate Buttercream Frosting and decorate as desired.'],sourceDisplay:'Mama Carrie\'s kitchen',source:'Mama Carrie\'s kitchen',crossLink:{id:'buttercream-frosting',label:'View Chocolate Buttercream Frosting Recipe →'},printLinkedIds:['buttercream-frosting']},
 
   {id:'buttercream-frosting',title:'Chocolate Buttercream Frosting',categories:['odds','baking','mama'],thumb:'thumb-odds',emoji:'🎂',desc:'Rich, silky chocolate buttercream — Mama Carrie\'s go-to frosting for the Ooey-Gooey Cake.',note:'For a stiffer frosting, add a bit more powdered sugar. For thinner, add a splash more cream. Best used at room temperature.',ingredients:['1 cup (2 sticks) unsalted butter, softened','3½ cups powdered sugar','½ cup cocoa powder','½ tsp. salt','2 tsp. vanilla','4 Tbsp. heavy cream or milk'],steps:['Cream butter on medium speed for 2 minutes until smooth & fluffy.','Add powdered sugar, cocoa & salt; mix on low until combined, then beat on medium-high 2 minutes.','Add vanilla & heavy cream; beat on high 1–2 minutes until light and fluffy. Add more cream a splash at a time to reach desired consistency.'],source:'Mama Carrie\'s kitchen'},
 
@@ -750,16 +754,34 @@ function copyRecipeLink(){
 }
 function handleOverlay(e){if(e.target===document.getElementById('modalOverlay'))closeModal();}
 
-function printRecipe(){
-  if(!curRecipe)return;const r=curRecipe;
+function printIngredientsHtml(r){
   const garnishAt=r.ingredients.findIndex(i=>i.includes('FOR GARNISH'));
   const printIng=i=>i.startsWith('—')?`<div style="font-weight:bold;color:#4a6b4a;margin-top:8pt;column-span:all">${i}</div>`:`<div class="print-ingredient">✦ ${i}</div>`;
-  const ingHtml=garnishAt<0
+  return garnishAt<0
     ?`<div class="print-ingredients">${r.ingredients.map(printIng).join('')}</div>`
     :`<div class="print-ingredients">${r.ingredients.slice(0,garnishAt).map(printIng).join('')}</div><div class="print-garnish">${r.ingredients.slice(garnishAt).map(i=>i.startsWith('—')?`<div style="font-weight:bold;color:#4a6b4a;margin-top:8pt">${i}</div>`:`<div class="print-ingredient">✦ ${i}</div>`).join('')}</div>`;
-  const photoHtml=(typeof r.photo==='string'&&r.photo.trim())?`<img class="print-photo" src="${r.photo}" alt="${r.title}">`:'';
+}
+function printRecipeBodyHtml(r,includePhoto){
+  const photoHtml=includePhoto&&typeof r.photo==='string'&&r.photo.trim()?`<img class="print-photo" src="${r.photo}" alt="${r.title}">`:'';
+  return `${photoHtml}<div class="print-title">${r.title}</div><div class="print-desc">${r.desc}</div><div class="print-section">Ingredients</div>${printIngredientsHtml(r)}<div class="print-section">Instructions</div>${r.steps.map((s,i)=>`<div class="print-step"><strong>${i+1}.</strong> ${s}</div>`).join('')}${r.note?`<div class="print-note">💡 ${r.note}</div>`:''}${r.source?`<div class="print-source">Source: ${r.source}</div>`:''}`;
+}
+function printLinkedRecipesHtml(r){
+  // Opt-in only: crossLink alone never pulls another recipe into the printout.
+  const ids=Array.isArray(r.printLinkedIds)?r.printLinkedIds:[];
+  return ids.map(id=>{
+    const linked=recipes.find(x=>x.id===id);
+    if(!linked||linked.id===r.id)return '';
+    return `<div class="print-companion"><div class="print-companion-label">Companion Recipe</div>${printRecipeBodyHtml(linked,false)}</div>`;
+  }).join('');
+}
+function fillPrintArea(r){
   const area=document.getElementById('printArea');
-  area.innerHTML=`${photoHtml}<div class="print-title">${r.title}</div><div class="print-desc">${r.desc}</div><div class="print-section">Ingredients</div>${ingHtml}<div class="print-section">Instructions</div>${r.steps.map((s,i)=>`<div class="print-step"><strong>${i+1}.</strong> ${s}</div>`).join('')}${r.note?`<div class="print-note">💡 ${r.note}</div>`:''}${r.source?`<div class="print-source">Source: ${r.source}</div>`:''}<div class="print-brand">Hearthfelt · hearthfelt.co · Made with love, shared with family & friends.</div>`;
+  area.innerHTML=`${printRecipeBodyHtml(r,true)}${printLinkedRecipesHtml(r)}<div class="print-brand">Hearthfelt · hearthfelt.co · Made with love, shared with family & friends.</div>`;
+  return area;
+}
+function printRecipe(){
+  if(!curRecipe)return;
+  const area=fillPrintArea(curRecipe);
   // iOS Safari returns from window.print() immediately. The recipe is already
   // in #printArea; @media print shows it, so nothing may be hidden or cleared here.
   const img=area.querySelector('.print-photo');
@@ -787,6 +809,7 @@ function setFeatured(){
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 window.addEventListener('hashchange',openRecipeFromUrl);
+window.addEventListener('beforeprint',()=>{if(curRecipe)fillPrintArea(curRecipe);});
 setFeatured();
 renderCards();
 openRecipeFromUrl();
